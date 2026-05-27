@@ -170,6 +170,7 @@
 </head>
 
 <body>
+  <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.js"></script>
   <div class="container">
     <h1>扫雷小游戏</h1>
     <div class="controls">
@@ -322,7 +323,7 @@
       const cellEl = event.currentTarget;
       touchTimer = setTimeout(() => {
         event.preventDefault();
-        handleRightClick({ currentTarget: cellEl, preventDefault: () => {} });
+        handleRightClick({ currentTarget: cellEl, preventDefault: () => { } });
       }, 500);
       cellEl.addEventListener('touchend', () => {
         clearTimeout(touchTimer);
