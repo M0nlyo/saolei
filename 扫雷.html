@@ -213,6 +213,9 @@
     let flaggedCount = 0;
     let gameOver = false;
     let firstClick = true;
+    let lastTapTime = 0;
+    let lastTapRow = -1;
+    let lastTapCol = -1;
 
     function createGrid() {
       const config = levels[currentLevel];
@@ -240,7 +243,7 @@
           cell.dataset.col = c;
           cell.addEventListener('click', handleLeftClick);
           cell.addEventListener('contextmenu', handleRightClick);
-          cell.addEventListener('touchstart', handleTouchStart, { passive: false });
+          cell.addEventListener('touchend', handleTouchEnd, { passive: false });
           boardEl.appendChild(cell);
         }
       }
@@ -292,6 +295,10 @@
     function handleLeftClick(event) {
       if (gameOver) return;
       const cellEl = event.currentTarget;
+      if (cellEl.dataset && cellEl.dataset.ignoreClick) {
+        delete cellEl.dataset.ignoreClick;
+        return;
+      }
       const row = Number(cellEl.dataset.row);
       const col = Number(cellEl.dataset.col);
 
@@ -317,17 +324,29 @@
       updateStatus();
     }
 
-    let touchTimer = null;
-    function handleTouchStart(event) {
-      if (event.touches.length > 1) return;
+    function handleTouchEnd(event) {
       const cellEl = event.currentTarget;
-      touchTimer = setTimeout(() => {
+      const row = Number(cellEl.dataset.row);
+      const col = Number(cellEl.dataset.col);
+      const now = Date.now();
+      if (lastTapTime && now - lastTapTime < 300 && lastTapRow === row && lastTapCol === col) {
         event.preventDefault();
-        handleRightClick({ currentTarget: cellEl, preventDefault: () => { } });
-      }, 500);
-      cellEl.addEventListener('touchend', () => {
-        clearTimeout(touchTimer);
-      }, { once: true });
+        // 双击：切换插旗状态并更新显示
+        if (!grid[row][col].opened) {
+          grid[row][col].flagged = !grid[row][col].flagged;
+          flaggedCount += grid[row][col].flagged ? 1 : -1;
+          renderCell(row, col);
+          updateStatus();
+          // 屏蔽随后合成的 click 事件
+          cellEl.dataset.ignoreClick = '1';
+          setTimeout(() => { delete cellEl.dataset.ignoreClick; }, 400);
+        }
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+        lastTapRow = row;
+        lastTapCol = col;
+      }
     }
 
     function openCell(row, col) {
